@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>🎥Object Detection</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0f0f0f;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    h2 {
+      font-size: 3em;
+      font-weight: 500;
+      text-align: center;
+      letter-spacing: 2px;
+      margin-top: 10px;
+      margin-bottom: 20px;
+      background: linear-gradient(90deg, #00f0ff, #ff00c8, #00ff9d, #00f0ff);
+      background-size: 400% 400%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: gradientFlow 5s ease-in-out infinite, float 3s ease-in-out infinite alternate;
+      text-shadow: 0 0 25px rgba(0,255,255,0.6), 0 0 50px rgba(255,0,255,0.4);
+      position: relative;
+    }
+
+    h2::after {
+      content: "";
+      position: absolute;
+      bottom: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60%;
+      height: 4px;
+      background: linear-gradient(90deg, #00f0ff, #ff00c8, #00ff9d);
+      border-radius: 5px;
+      box-shadow: 0 0 25px rgba(0,255,255,0.6);
+      animation: glowLine 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes glowLine {
+      from { width: 40%; opacity: 0.8; }
+      to { width: 70%; opacity: 1; }
+    }
+
+    @keyframes float {
+      from { transform: translateY(0); }
+      to { transform: translateY(-5px); }
+    }
+
+    /* 🌈 Vertical Button Group */
+    .button-group {
+      display: flex;
+      flex-direction: row;
+      gap: 15px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button{
+      padding: 12px 28px;
+      border: none;
+      border-radius: 50px;
+      background: linear-gradient(90deg, #00c6ff, #0072ff);
+      color: #fff;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 25px rgba(0, 195, 255, 0.6);
+      transition: all 0.3s ease;
+      text-align: center;
+      min-width: 180px;
+    }
+
+    button:hover{
+      transform: scale(1.08);
+      box-shadow: 0 0 40px rgba(0, 255, 255, 0.9);
+    }
+
+    button::before{
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(120deg, rgba(255,255,255,0.6), rgba(255,255,255,0));
+      transform: skewX(-20deg);
+      transition: 0.7s;
+    }
+
+    button:hover::before{
+      left: 120%;
+    }
+
+    /* 🌟 New Upload Button Style */
+.upload-btn {
+  padding: 14px 32px;
+  border: none;
+  border-radius: 12px; /* less round than other buttons */
+  background: linear-gradient(135deg, #8e2de2, #4a00e0);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 20px rgba(142, 45, 226, 0.6);
+  transition: all 0.3s ease;
+  min-width: 180px;
+}
+
+.upload-btn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 0 40px rgba(142, 45, 226, 0.9);
+}
+
+.upload-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(120deg, rgba(255,255,255,0.5), rgba(255,255,255,0));
+  transform: skewX(-20deg);
+  transition: 0.7s;
+}
+
+.upload-btn:hover::before {
+  left: 120%;
+}
+
+/* Hide default file input */
+.upload-btn input[type="file"] {
+  display: none;
+}
+
+
+    /* Hide default file input */
+    .upload-btn input[type="file"] {
+      display: none;
+    }
+
+    #container {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-top: 40px;
+      width: 440px;
+      height: 380px;
+      border-radius: 25px;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 40px rgba(0, 255, 255, 0.3), inset 0 0 15px rgba(0,255,255,0.2);
+      animation: glowContainer 3s ease-in-out infinite alternate;
+    }
+
+    video, canvas, img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 440px;
+      height: 380px;
+      border-radius: 25px;
+      object-fit: cover;
+    }
+
+    @keyframes glowContainer {
+      from { box-shadow: 0 0 25px rgba(0,255,255,0.4), 0 0 60px rgba(255,0,255,0.2); }
+      to { box-shadow: 0 0 50px rgba(255,0,255,0.6), 0 0 100px rgba(0,255,255,0.3); }
+    }
+
+    #objectList {
+      margin-top: 20px;
+      font-size: 1.2em;
+      color: #00ff99;
+      min-height: 1.2em;
+      text-align: center;
+    }
+
+    @media (max-width: 768px) {
+      h2 { font-size: 1.8em; }
+      #container { width: 90vw; height: auto; }
+      video, canvas, img { width: 100%; height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <h2>Object Detection</h2>
+  <div class="button-group">
+    <button id="startBtn">Start Camera</button>
+    <button id="stopBtn">Stop Camera</button>
+    <label class="upload-btn">
+      Upload Image
+      <input type="file" id="uploadInput" accept="image/*">
+    </label>
+  </div>
+
+  <div id="container">
+    <video id="video" width="640" height="480" autoplay muted></video>
+    <canvas id="canvas" width="640" height="480"></canvas>
+    <img id="uploadedImage" style="display:none;">
+  </div>
+
+  <div id="objectList">Detected objects: None</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+  <script>
+    let model, videoStream, detecting = false;
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const objectList = document.getElementById('objectList');
+    const uploadInput = document.getElementById('uploadInput');
+    const uploadedImage = document.getElementById('uploadedImage');
+
+    let lastSpoken = "";
+    let lastSpokenTime = 0;
+
+    async function loadModel() {
+      model = await cocoSsd.load();
+      console.log("✅ Model loaded successfully");
+    }
+
+    async function startCamera() {
+      uploadedImage.style.display = 'none';
+      if (!model) await loadModel();
+      try {
+        videoStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = videoStream;
+        video.onloadedmetadata = () => {
+          video.play();
+          detecting = true;
+          detectFrame();
+        };
+      } catch (err) {
+        console.error("❌ Camera access error:", err);
+      }
+    }
+
+    function stopCamera() {
+      detecting = false;
+      if (videoStream) videoStream.getTracks().forEach(track => track.stop());
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      objectList.innerText = "Detected objects: None";
+    }
+
+    function speakObject(name) {
+      const now = Date.now();
+      if (name !== lastSpoken || now - lastSpokenTime > 2000) {
+        const utterance = new SpeechSynthesisUtterance(`${name} detected`);
+        utterance.lang = "en-US";
+        window.speechSynthesis.speak(utterance);
+        lastSpoken = name;
+        lastSpokenTime = now;
+      }
+    }
+
+    async function detectFrame() {
+      if (!detecting) return;
+      const predictions = await model.detect(video);
+      drawPredictions(predictions);
+      if (predictions.length > 0 && predictions[0].score > 0.6) speakObject(predictions[0].class);
+      displayObjectNames(predictions);
+      requestAnimationFrame(detectFrame);
+    }
+
+    function drawPredictions(predictions) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (uploadedImage.style.display === 'block') ctx.drawImage(uploadedImage, 0, 0, canvas.width, canvas.height);
+      else ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      predictions.forEach(pred => {
+        const [x, y, width, height] = pred.bbox;
+        ctx.strokeStyle = "#00FF00";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, width, height);
+        ctx.fillStyle = "#00FF00";
+        ctx.font = "16px Arial";
+        ctx.fillText(`${pred.class} (${(pred.score * 100).toFixed(1)}%)`, x, y > 20 ? y - 5 : 10);
+      });
+    }
+
+    function displayObjectNames(predictions) {
+      if (predictions.length === 0) objectList.innerText = "Detected objects: None";
+      else objectList.innerText = `Detected objects: ${predictions.map(p => p.class).join(", ")}`;
+    }
+
+    uploadInput.addEventListener('change', async (e) => {
+      stopCamera();
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        uploadedImage.src = reader.result;
+        uploadedImage.style.display = 'block';
+        uploadedImage.onload = async () => {
+          if (!model) await loadModel();
+          const predictions = await model.detect(uploadedImage);
+          drawPredictions(predictions);
+          displayObjectNames(predictions);
+          if (predictions.length > 0 && predictions[0].score > 0.6) speakObject(predictions[0].class);
+        };
+      };
+      reader.readAsDataURL(file);
+    });
+
+    startBtn.addEventListener('click', startCamera);
+    stopBtn.addEventListener('click', stopCamera);
+
+    loadModel();
+  </script>
+</body>
+</html>
